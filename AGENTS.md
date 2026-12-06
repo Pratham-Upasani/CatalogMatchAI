@@ -9,6 +9,7 @@
 ## Working agreement
 
 - The user approved localhost implementation. Public deployment and live payments require separate approval.
+- Apply requested project changes locally, then commit and push the verified changes to `origin/main` on GitHub.
 - Use Context7 or official primary docs to check runtime and library APIs. Keep credentials in ignored local secret files or provider secret storage. Use synthetic catalogue rows and identities for fixtures.
 - Once implemented, source code, storage migrations, and executable checks define behavior. Keep this file as a map. Link to the canonical source when it exists, keep rationale in the brief, and update the plan checklist in the same change that passes its checks.
 - Work in small, runnable slices. Run the relevant checks after each slice and `npm run verify` before handoff. Keep failures actionable.

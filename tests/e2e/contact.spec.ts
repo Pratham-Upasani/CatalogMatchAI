@@ -2,7 +2,9 @@ import { expect, test } from '@playwright/test';
 
 test('visitors can read the configured contact details as plain text', async ({ page }) => {
   await page.goto('/store/sharma-electronics');
-  const contact = page.getByRole('contentinfo').getByRole('link', { name: 'Contact us' });
+  const footer = page.getByRole('contentinfo');
+  await expect(footer.getByRole('link')).toHaveText(['Plans', 'Contact us']);
+  const contact = footer.getByRole('link', { name: 'Contact us' });
   await expect(contact).toBeVisible();
   await contact.click();
   await expect(page).toHaveURL(/\/contact$/);

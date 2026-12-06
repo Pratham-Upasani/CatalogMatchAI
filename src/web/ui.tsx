@@ -117,7 +117,6 @@ export function Page({
 export function Footer() {
   return (
     <footer className="footer">
-      <Brand />
       <nav aria-label="Footer navigation">
         <Link to="/plans">Plans</Link>
         <Link to="/contact">Contact us</Link>

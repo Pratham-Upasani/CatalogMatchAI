@@ -214,13 +214,8 @@ small {
   flex: none;
 }
 .footer {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
   border-top: 1px solid var(--line);
   font-size: 0.88rem;
-}
-.footer .brand {
-  min-height: 5rem;
 }
 .footer nav {
   display: grid;
@@ -231,8 +226,10 @@ small {
   place-items: center;
   min-height: 3rem;
   padding: 0.55rem;
-  border-inline-start: 1px solid var(--line);
   text-align: center;
+}
+.footer nav a + a {
+  border-inline-start: 1px solid var(--line);
 }
 .support-chat {
   display: grid;
@@ -1158,18 +1155,6 @@ input.quantity {
   .brand-mark {
     width: 1.75rem;
     height: 1.75rem;
-  }
-  .footer {
-    grid-template-columns: 1fr;
-  }
-  .footer .brand {
-    min-height: 3.5rem;
-  }
-  .footer nav {
-    border-top: 1px solid var(--line);
-  }
-  .footer nav a:first-child {
-    border-inline-start: 0;
   }
   .top nav > a {
     font-size: 0.8rem;
