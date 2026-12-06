@@ -619,13 +619,10 @@ input::file-selector-button {
 }
 .store-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(15.5rem, 22%);
-  grid-template-areas: "search purchase" "catalogue purchase";
-  align-items: start;
-  gap: 1.45rem clamp(1.35rem, 3vw, 2.5rem);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.45rem;
 }
 .search-panel {
-  grid-area: search;
   gap: 0.8rem;
   padding: 0.55rem clamp(0.85rem, 2vw, 1.3rem) 1rem;
   background: var(--wash);
@@ -665,27 +662,20 @@ label.search-input {
 .search-examples .button {
   font-size: 0.78rem;
 }
-.store-content {
-  grid-area: catalogue;
-  align-content: start;
-}
 .browse {
   gap: 0.65rem;
 }
-.purchase-rail {
-  position: sticky;
-  top: 1rem;
-  grid-area: purchase;
+.purchase-list {
   display: grid;
   gap: 0.75rem;
   padding: 0.8rem 0 1.2rem;
   border-block: 2px solid var(--ink);
   color: var(--ink);
 }
-.purchase-rail h2 {
+.purchase-list h2 {
   font-size: 1.2rem;
 }
-.purchase-rail p {
+.purchase-list p {
   font-size: 0.9rem;
 }
 .purchase-lines > li {
@@ -957,8 +947,7 @@ label.upload {
   gap: 0.55rem;
   padding: 1.6rem;
 }
-.empty svg,
-.agent-caption svg {
+.empty svg {
   color: var(--ink);
 }
 .enquiry {
@@ -1005,14 +994,6 @@ summary {
 .alternative-list h3,
 .alternative-list p {
   margin-bottom: 0.4rem;
-}
-.agent-caption {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.82rem;
-  font-weight: 650;
-  color: var(--muted);
 }
 .chat-turn {
   display: grid;
@@ -1067,14 +1048,7 @@ input.quantity {
   .account-page {
     grid-template-columns: minmax(0, 1fr);
   }
-  .store-layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: "search" "purchase" "catalogue";
-  }
-  .purchase-rail {
-    position: static;
-  }
-  .purchase-rail:not(.has-items) {
+  .purchase-list:not(.has-items) {
     display: none;
   }
 }

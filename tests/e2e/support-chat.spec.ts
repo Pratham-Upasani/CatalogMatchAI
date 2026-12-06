@@ -27,6 +27,7 @@ test('shopping chat uses the open storefront catalogue', async ({ page }) => {
   await message.fill('Find 2 wired optical mice under ₹1,000');
   await page.getByRole('button', { name: 'Send message' }).click();
   await expect(page.getByRole('heading', { name: 'A purchase list that matches your request' })).toBeVisible();
+  await expect(page.getByText('Local simulation · rules-based')).toHaveCount(0);
   await expect(page.getByText('Wired optical mouse × 2')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Review purchase list' })).toBeVisible();
   await page.getByRole('button', { name: 'Chat with this storefront' }).click();
@@ -59,6 +60,15 @@ test('buyers can split a requested quantity across catalogue matches and review 
   await expect(cart.getByRole('spinbutton', { name: 'Quantity for Wired optical mouse' })).toHaveValue('1');
   await expect(cart.getByRole('spinbutton', { name: 'Quantity for Wireless mouse' })).toHaveValue('3');
   await expect(cart.getByText('₹2,847')).toBeVisible();
+  await expect(page.getByText('Local simulation · rules-based')).toHaveCount(0);
+  for (const width of [704, 1080]) {
+    await page.setViewportSize({ width, height: 627 });
+    const resultsBox = await matches.boundingBox();
+    const cartBox = await cart.boundingBox();
+    if (!resultsBox || !cartBox)
+      throw new Error(`Expected visible search results and purchase list at ${width}px.`);
+    expect(cartBox.y).toBeGreaterThanOrEqual(resultsBox.y + resultsBox.height);
+  }
   await cart.getByRole('button', { name: 'Review selected products' }).click();
   const review = page.getByRole('region', { name: 'Enquiry review' });
   await expect(review.getByText('Wired optical mouse × 1')).toBeVisible();

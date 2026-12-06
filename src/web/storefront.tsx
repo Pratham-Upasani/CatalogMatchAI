@@ -18,7 +18,6 @@ type CartItem = Product & { quantity: number };
 const purchaseLimit = (product: Product) => Math.min(product.stock, maxPurchaseQuantity);
 type AgentAnswer = {
   threadId: string | null;
-  mode: 'live' | 'simulated';
   recommendation?: Recommendation;
   products?: Product[];
   validated?: { lines: Product[]; totalPaise: number };
@@ -424,10 +423,6 @@ export function Storefront() {
   function renderAnswer(result: AgentAnswer) {
     return (
       <div className="stack">
-        <div className="agent-caption">
-          <Bot size={16} />
-          {result.mode === 'simulated' ? 'Local simulation · rules-based' : 'Live model · verified catalogue data'}
-        </div>
         {result.recommendation ? (
           <Recommendations result={result.recommendation} select={select} add={add} cart={cart} busy={busy} />
         ) : (
@@ -563,8 +558,19 @@ export function Storefront() {
               )}
               <Notice error>{error}</Notice>
             </section>
+            {mode === 'agent' && history.length > 0 && (
+              <div className="stack">
+                {history.map((item) => (
+                  <div className="chat-turn" key={item.id}>
+                    <div className="user-bubble">{item.prompt}</div>
+                    {renderAnswer(item.answer)}
+                  </div>
+                ))}
+              </div>
+            )}
+            {mode === 'search' && answer && renderAnswer(answer)}
             <aside
-              className={`purchase-rail ${cart.length ? 'has-items' : ''}`}
+              className={`purchase-list ${cart.length ? 'has-items' : ''}`}
               aria-labelledby="purchase-heading"
               id="purchase-list"
             >
@@ -632,15 +638,7 @@ export function Storefront() {
                 </>
               )}
             </aside>
-            <div className="store-content stack">
-              {mode === 'agent' &&
-                history.map((item) => (
-                  <div className="chat-turn" key={item.id}>
-                    <div className="user-bubble">{item.prompt}</div>
-                    {renderAnswer(item.answer)}
-                  </div>
-                ))}
-              {mode === 'search' && answer && renderAnswer(answer)}
+            <div className="stack">
               {quote && (
                 <QuoteReview
                   key={quote.id}
