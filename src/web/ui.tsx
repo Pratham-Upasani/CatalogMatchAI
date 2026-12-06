@@ -66,7 +66,11 @@ export function Header({ children }: { children?: ReactNode }) {
     <header className="top">
       <div className="top-inner">
         <Brand />
-        <nav aria-label="Main navigation">{children ?? <AccountNav />}</nav>
+        <nav aria-label="Main navigation">
+          <NavLink to="/plans">Plans</NavLink>
+          <NavLink to="/contact">Contact us</NavLink>
+          {children ?? <AccountNav />}
+        </nav>
       </div>
     </header>
   );
@@ -75,8 +79,6 @@ export function Header({ children }: { children?: ReactNode }) {
 export function PublicHeader({ session }: { session?: AccountState }) {
   return (
     <Header>
-      <NavLink to="/plans">Plans</NavLink>
-      <NavLink to="/contact">Contact</NavLink>
       <AccountNav compact session={session} />
     </Header>
   );
@@ -114,17 +116,6 @@ export function Page({
     </main>
   );
 }
-export function Footer() {
-  return (
-    <footer className="footer">
-      <nav aria-label="Footer navigation">
-        <Link to="/plans">Plans</Link>
-        <Link to="/contact">Contact us</Link>
-      </nav>
-    </footer>
-  );
-}
-
 export function Landing() {
   const account = useApi<Me>('/me');
   const store = account.data?.store;

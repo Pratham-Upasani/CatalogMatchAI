@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
-import { Footer, Header, Landing, Page } from './ui';
+import { Header, Landing, Page } from './ui';
 import './styles.css';
 
 const Accounts = lazy(() => import('./accounts').then(({ Accounts }) => ({ default: Accounts })));
@@ -58,6 +58,5 @@ createRoot(root).render(
     <Suspense fallback={null}>
       <SupportChat />
     </Suspense>
-    <Footer />
   </BrowserRouter>,
 );
