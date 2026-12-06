@@ -1,0 +1,56 @@
+ek aisi website banana hai jiska name hai CatalogMatchAI. Basically bahut saare wholesalers and distributors businesses ek catalogue prepare karte hai,a catalogue is like an excel sheet or table jisme unke saare products ke name, number of stocks, prices and other details mentioned hoti hai. But the problem is that jab customer ko koi product purchase karna hota hai, then manual excel searching is inaccurate, time consuming and not efficient. 
+
+
+
+So hame ek aisi website develop karne hai jiske 3 main users honge:
+
+Admin(me), wholesaler and the customer. So basically jab wholesaler register karega then usse details mention karni hogi regarding his account like owner's full name, business name, email address, phone no., password, business category,GSTIN(OPTIONAL), and create business account. Then instantly when wholesaler registers, a storefront(URL, For example: catalogmatch.in/store/sharma-electronics., created under our main hosted website) will be created, initially containing 0 products and only displaying business name. When he decides to input/upload his excel sheet of catalogue, or csv file of thhe data, then it will be added to the wholesaler's storefront. Wholesaler can also update the existing catalogue or add more catalogues. The user will not have to register unless he proceeds and asks an enquiry to the wholesaler. The user will simply open the storefront url shared by the wholessler, and he will see an interface on the website that shows business name, no. Of products they have, a search bar to search somethingg, and this search will be ai powered to understand what user is asking in his natural language and find appropriate product by scanning the catalogue. User can even  search for multiple products and it will show them. The search is ai powered instead of manual,For example user asks for laptop + mouse under 1000Rs.budget, and the ai powered search will try fetching that and then show exact products present, if no match is found then display a message. If user likes the deal, he will send an enquiry to the wholesaler and here the user wi have to register with his details, and with these details an enquiry will be sent to the wholesaler. So when wholesaler reviews this enquiry and accepts it, he can then further do conversations with the user. The app doesnt implement payment between user and the wholesaler.
+
+
+
+Now how will I(admin) earn from it? Basically, there will be a subscription for the wholesaler when he uploads his catalogue. So in the free version, he will only be able to upload catalogue containing 50 products(stocks for each product may be anything but only 50 producsts in free version), rs 500 monthly plan for uploading catalogue/catalogues of 250 products, Rs. 1000 monthly plan for uploading catalogue/catalogues of 1000 products, Rs. 2000 monthly plan for uploading catalogue/catalogues of 20000 products. If he purchases such plan, i will earn from it because im the one hosting/deploying the website with my own domain name. 
+
+
+
+Wholesaler should be able to update his existing catalogues, delete a catalogue or add more catalogues on the same storefront url. This url will be shown on wholesaler's home page, along with his other details, and wholesaler can share this url to end users so they can visit his storefront, search items in catalogues and require enquiry. The ai powered searc should also work for specific type of prompts like for example, a school wants to bulk buy equipments for a computer lab so they can ask in prompt like "We want to buy 30 mouses, 30 keyboards, 25 usb drives, or more items. Our monthly budget is 150,000 Rs." and using this prompt, the ai powered search will show a good deal showing exact products with their details present in catalogue, with the total cost.Like Preparing recommended a purchase list. When user sends an enquiry, he will be requested to mention details like his full name, his phone no. email address, and the items he wanted to buy, and then enquiry with all these details will be sent to the wholesaler. The wholesaler can see enquiries sent from users when he opens his home page, or in enquiries tab. If wholesaler accepts the deal, he can then talk to the end user as he wish. We are not simulating payment between wholesaler and user. Also keep in mind that obviously every wholesaler will have different column name in the catalogue they provide to upload, so the ai powered search must adapt to that too. AI should automatically suggest column mappings, and the wholesaler should confirm them before importing.
+
+Also provide validation for duplicate products, invalid prices, missing product names and incorrect stock values.
+
+
+
+isme ham user ke liye ek ai agent(user can either use ai powered search to search for items or directly use the ai agent to find approptiate items/offers for him, ask user to review them, and if user likes it then ai agent will take user's details as input and then sent enquiry to the wholesaler) bhi use karenge jo user ke prompt ka use karke catalogue me search karega aur products provide karega, then ai agent will ask user to review and if user likes it, the ai agent will send enquiry to the wholesaler's account after asking user's details. This ai agent will be avaiable inside every wholesaler's storefront url. Do not implement full payment system(for subscriptions) right now, we are only aiming for a functional prototype before we setup payment system, and use localhost for now(both for main website as well as the storefronts). I will tell you custom domain name later when i buy one.
+
+Also during registration, the wholesaler can sign up either manually or with google, and another option to login if wholesaler has already created an account before. 
+
+
+
+
+apko pura plan bna ke implement karna hai taki mai jab 'ok' bolu tab ap hi khud end to end implement kar sako.
+
+
+
+apko google harness engineering 2.0, openAI ki harness engineering ka use karna hai, apko mera prompt mera decision, apke to do sb ko docs m rkhna hai jo kabhi bhi stale na ho source of truth code press rahega isse liye docs chote rahenge.
+
+technology mern use kare ya phir Cloudflare-native TypeScript stack? kyun ki mmai soch rha tha ki kay me isse cloudflare ke free stack par deploy karu? ki vercel par deploy karu? domain name mai godaddy ya bigrocks se kharidunga(later, for now use localhost). 
+
+cloudflare par dns record rahega. aapko mai api key dunga cloudflare ki, apko apne aap me cloudflare ka cli ya mcp install karna hai. aapko koi prblem ho to mujhse puchna, hamesha brutally honest rehna. meri madad lage to puuchna.
+
+apke ander agar context 7 nahi ho to mujhse puuchna.
+
+
+
+
+
+
+
+
+
+
+ok implement but yaad rakhna mujhe next stage me razor pay ko bhi implement karna hai isliye ye mera real startup hai. codebase aisa likhna jo ki maintainable ho paye. 
+
+
+please fatafat mujhe localhost app and landing page login link dijiye, admin login etc.
+
+
+feel free to use sub agents but i need production product ready.
+
