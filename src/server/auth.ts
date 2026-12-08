@@ -107,7 +107,7 @@ async function sendEmail(c: AppContext, to: string, subject: string, text: strin
   if (!url) throw new DomainError('Email delivery is not configured.', 503);
   const result = await fetch(url, {
     method: 'POST',
-    redirect: 'error',
+    redirect: 'manual',
     headers: { authorization: `Bearer ${EMAIL_API_KEY}`, 'content-type': 'application/json' },
     body: JSON.stringify({ from: EMAIL_FROM, to: [to], subject, text }),
     signal: AbortSignal.timeout(8000),

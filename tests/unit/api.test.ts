@@ -147,8 +147,11 @@ it('requires hosted supplier verification and reissues the email when a correct 
   const messages: { text: string; to: string[] }[] = [];
   let mailAvailable = true;
   vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+    if (init.redirect !== 'manual') throw new TypeError('Unsupported redirect mode on the deployed Worker.');
     messages.push(JSON.parse(String(init.body)));
-    return mailAvailable ? Response.json({ accepted: true }) : Response.json({}, { status: 503 });
+    return mailAvailable
+      ? Response.json({ accepted: true })
+      : new Response(null, { status: 307, headers: { location: 'https://redirect.example.test/' } });
   });
   const request = client('192.0.2.10');
   const send = (path: string, method: string, body?: unknown) => request(path, method, body, env.APP_URL);
@@ -623,7 +626,7 @@ describe('enquiry and metering safeguards', () => {
     const [endpoint, options] = mailbox.mock.calls[0];
     expect(String(endpoint)).toBe(env.EMAIL_API_URL);
     expect(options?.method).toBe('POST');
-    expect(options?.redirect).toBe('error');
+    expect(options?.redirect).toBe('manual');
     expect(new Headers(options?.headers).get('authorization')).toBe('Bearer fixture-email-key');
     const message = JSON.parse(String(options?.body));
     expect(message).toMatchObject({
