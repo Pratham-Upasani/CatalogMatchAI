@@ -225,6 +225,33 @@ it('shows the signed-in supplier only their own storefront and current catalogue
 });
 
 describe('homepage support chat', () => {
+  it('answers live support questions with the hosted AI binding and bounded, redacted context', async () => {
+    env.APP_ENV = 'production';
+    env.AI_PROVIDER = 'workers-ai';
+    env.AI_MODEL = 'test-support-model';
+    const run = vi.fn(async (_model: string, _input: Record<string, unknown>) => ({
+      choices: [{ message: { content: 'Ask your supplier to share their storefront link.' } }],
+    }));
+    env.AI = { run } as unknown as NonNullable<Bindings['AI']>;
+
+    const response = await client()('/support-chat', 'POST', {
+      message: 'What if I don’t have it?',
+      previousQuestions: ['How can I find my supplier? My email is buyer@example.test.'],
+    });
+
+    expect(response.data).toMatchObject({
+      source: 'live',
+      reply: 'Ask your supplier to share their storefront link.',
+    });
+    expect(run).toHaveBeenCalledOnce();
+    const [model, input] = run.mock.calls[0];
+    expect(model).toBe('test-support-model');
+    expect(input).toMatchObject({ max_tokens: 384, stream: false });
+    expect(input).not.toHaveProperty('tools');
+    expect(JSON.stringify(input)).toContain('Earlier question: How can I find my supplier?');
+    expect(JSON.stringify(input)).not.toContain('buyer@example.test');
+  });
+
   it('guides a buyer looking for a supplier and follows up about the missing link', async () => {
     const request = client();
     const message = 'How can I find my supplier?';
@@ -238,6 +265,29 @@ describe('homepage support chat', () => {
       previousQuestions: [message],
     });
     expect(second.data).toMatchObject({ source: 'built-in', reply: expect.stringContaining('your supplier') });
+  });
+
+  it('uses authenticated n8n replies without following webhook redirects', async () => {
+    env.N8N_CHAT_URL = 'https://support.test/chat';
+    env.N8N_CHAT_AUTHORIZATION = 'Basic fixture';
+    const send = vi.fn(async (_destination: URL, options: RequestInit) => {
+      if (options.redirect !== 'manual') throw new TypeError('Unsupported redirect mode on the deployed Worker.');
+      return new Headers(options.headers).get('authorization') === 'Basic fixture'
+        ? Response.json({ output: {}, text: 'Hello! How can I help you with CatalogMatchAI?' })
+        : new Response(null, { status: 401 });
+    });
+    vi.stubGlobal('fetch', send);
+    const request = client();
+    const result = await request('/support-chat', 'POST', { message: 'hello' });
+    expect(result.data).toMatchObject({
+      source: 'live',
+      reply: 'Hello! How can I help you with CatalogMatchAI?',
+    });
+
+    send.mockResolvedValueOnce(new Response(null, { status: 307, headers: { location: 'https://other.test/' } }));
+    const redirected = await request('/support-chat', 'POST', { message: 'hello' });
+    expect(redirected.data).toMatchObject({ source: 'built-in', reply: expect.stringContaining('Hello!') });
+    expect(send).toHaveBeenCalledTimes(2);
   });
 
   it('uses the authenticated model on localhost and forwards only bounded, redacted context', async () => {
