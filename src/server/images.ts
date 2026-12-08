@@ -5,6 +5,7 @@ export const imageTypeList = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export type ImageType = (typeof imageTypeList)[number];
 
 export interface ImageStore {
+  readonly attachedByteLimit?: number;
   put(key: string, bytes: Uint8Array, contentType: ImageType): Promise<void>;
   get(key: string): Promise<Uint8Array | null>;
   delete(key: string): Promise<void>;
@@ -45,6 +46,26 @@ export function validateImage(bytes: Uint8Array, claimedType: string): ImageType
     throw new DomainError('Choose a valid JPEG, PNG or WebP image.');
   }
   return detected;
+}
+
+export function kvImages(namespace: KVNamespace): ImageStore {
+  return {
+    attachedByteLimit: 850_000_000,
+    async put(key, bytes) {
+      try {
+        await namespace.put(key, new Uint8Array(bytes).buffer);
+      } catch {
+        throw new DomainError('Photo storage is temporarily unavailable. Try again later.', 503);
+      }
+    },
+    async get(key) {
+      const value = await namespace.get(key, 'arrayBuffer');
+      return value ? new Uint8Array(value) : null;
+    },
+    async delete(key) {
+      await namespace.delete(key);
+    },
+  };
 }
 
 export function r2Images(bucket: R2Bucket): ImageStore {

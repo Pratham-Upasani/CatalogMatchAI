@@ -12,7 +12,7 @@
     "not_found_handling": "single-page-application",
     "run_worker_first": ["/api", "/api/*"]
   },
-  // Replace placeholder Hyperdrive IDs and bucket names with separately approved resources before deployment.
+  // Use the approved binding IDs in the environment's deployment configuration.
   "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "00000000000000000000000000000001" }],
   "r2_buckets": [{ "binding": "PRODUCT_IMAGES", "bucket_name": "catalogmatchai-local-images" }],
   "vars": { "APP_ENV": "local", "EMAIL_MODE": "local-inbox", "AI_PROVIDER": "simulated" },
@@ -30,7 +30,8 @@
       "workers_dev": false,
       "preview_urls": false,
       "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "00000000000000000000000000000003" }],
-      "r2_buckets": [{ "binding": "PRODUCT_IMAGES", "bucket_name": "catalogmatchai-production-images" }],
+      "kv_namespaces": [{ "binding": "PRODUCT_IMAGE_KV", "id": "00000000000000000000000000000004" }],
+      "ai": { "binding": "AI" },
       "vars": { "APP_ENV": "production", "EMAIL_MODE": "disabled", "AI_PROVIDER": "disabled" }
     }
   }

@@ -4,14 +4,15 @@ import { httpServerHandler } from 'cloudflare:node';
 import pg from 'pg';
 import type { Bindings } from './core';
 import { createDatabase } from './db';
-import { r2Images } from './images';
+import { kvImages, r2Images } from './images';
 import { createApp } from './index';
 import { postgresTypes } from './pg-types.mjs';
 
 type WorkerBindings = Omit<Bindings, 'DB' | 'AUTH_DB' | 'IMAGES'> & {
   ASSETS: Fetcher;
   HYPERDRIVE: Hyperdrive;
-  PRODUCT_IMAGES: R2Bucket;
+  PRODUCT_IMAGES?: R2Bucket;
+  PRODUCT_IMAGE_KV?: KVNamespace;
 };
 
 const requestBindings = new AsyncLocalStorage<Bindings>();
@@ -42,9 +43,11 @@ export default {
       console.error('Idle PostgreSQL connection failed', error.name);
     });
     try {
-      return await requestBindings.run(
-        { ...env, DB: createDatabase(pool), AUTH_DB: pool, IMAGES: r2Images(env.PRODUCT_IMAGES) },
-        () => adapter.fetch(request, env, ctx),
+      const images = env.PRODUCT_IMAGE_KV
+        ? kvImages(env.PRODUCT_IMAGE_KV)
+        : env.PRODUCT_IMAGES && r2Images(env.PRODUCT_IMAGES);
+      return await requestBindings.run({ ...env, DB: createDatabase(pool), AUTH_DB: pool, IMAGES: images }, () =>
+        adapter.fetch(request, env, ctx),
       );
     } finally {
       closingPool = true;

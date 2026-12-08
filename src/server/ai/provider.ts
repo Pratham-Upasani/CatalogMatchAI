@@ -27,28 +27,100 @@ export interface ModelProvider {
 const limits = { outputTokens: 384 };
 export const maxOutputTokens = limits.outputTokens;
 
-const completionSchema = z.object({
-  choices: z
-    .array(
-      z.object({
-        message: z.object({
-          tool_calls: z
-            .array(
-              z.object({
-                id: z.string().max(160),
-                type: z.literal('function'),
-                function: z.object({ name: z.string().max(80), arguments: z.string().max(4000) }),
-              }),
-            )
-            .nullish(),
-        }),
-      }),
-    )
-    .min(1),
-  usage: z
-    .object({ prompt_tokens: z.number().int().nonnegative(), completion_tokens: z.number().int().nonnegative() })
-    .nullish(),
+const standardToolCall = z.object({
+  id: z.string().max(160),
+  type: z.literal('function'),
+  function: z.object({ name: z.string().min(1).max(80), arguments: z.string().max(4000) }),
 });
+const usageSchema = z.object({
+  prompt_tokens: z.number().int().nonnegative(),
+  completion_tokens: z.number().int().nonnegative(),
+});
+const completionSchema = z.object({
+  choices: z.array(z.object({ message: z.object({ tool_calls: z.array(standardToolCall).nullish() }) })).min(1),
+  usage: usageSchema.nullish(),
+});
+const bindingSchema = z.object({
+  response: z.string().nullish(),
+  tool_calls: z
+    .array(
+      z.union([
+        standardToolCall,
+        z.object({
+          name: z.string().min(1).max(80),
+          arguments: z.union([z.string().max(4000), z.record(z.string(), z.unknown())]),
+        }),
+      ]),
+    )
+    .nullish(),
+  usage: usageSchema.nullish(),
+});
+
+function tokenUsage(usage: z.infer<typeof usageSchema> | null | undefined) {
+  return usage ? { input: usage.prompt_tokens, output: usage.completion_tokens } : undefined;
+}
+
+export function workersAiProvider(
+  model: string,
+  run: (model: string, input: Record<string, unknown>) => Promise<unknown>,
+): ModelProvider {
+  return {
+    name: 'workers-ai',
+    mode: 'live',
+    async complete(messages, tools, signal) {
+      signal.throwIfAborted();
+      const toolNames = new Map(
+        messages.flatMap((message) =>
+          message.role === 'assistant'
+            ? (message.tool_calls ?? []).map((call) => [call.id, call.function.name] as const)
+            : [],
+        ),
+      );
+      const history = messages.map((message) => {
+        if (message.role === 'tool') return { ...message, name: toolNames.get(message.tool_call_id) };
+        if (message.role === 'assistant') return { ...message, content: message.content ?? '' };
+        return message;
+      });
+      let onAbort: () => void = () => undefined;
+      const deadline = new Promise<never>((_, reject) => {
+        onAbort = () => reject(signal.reason);
+        signal.addEventListener('abort', onAbort, { once: true });
+      });
+      try {
+        const data = await Promise.race([
+          run(model, { messages: history, tools, max_tokens: maxOutputTokens, temperature: 0 }),
+          deadline,
+        ]);
+        const standard = completionSchema.safeParse(data);
+        if (standard.success) return standardCompletion(standard.data);
+        const result = bindingSchema.safeParse(data);
+        if (!result.success || (result.data.response == null && result.data.tool_calls == null)) {
+          throw new DomainError('The AI provider returned an unsupported response.', 503);
+        }
+        const calls = (result.data.tool_calls ?? []).flatMap((call) => {
+          if ('function' in call)
+            return [{ id: call.id, name: call.function.name, args: call.function.arguments }];
+          const args = typeof call.arguments === 'string' ? call.arguments : JSON.stringify(call.arguments);
+          return args.length <= 4000 ? [{ id: crypto.randomUUID(), name: call.name, args }] : [];
+        });
+        return { calls, usage: tokenUsage(result.data.usage) };
+      } finally {
+        signal.removeEventListener('abort', onAbort);
+      }
+    },
+  };
+}
+
+function standardCompletion(data: z.infer<typeof completionSchema>): Completion {
+  return {
+    calls: (data.choices[0].message.tool_calls ?? []).map((call) => ({
+      id: call.id,
+      name: call.function.name,
+      args: call.function.arguments,
+    })),
+    usage: tokenUsage(data.usage),
+  };
+}
 
 export function compatibleProvider(
   configuration: { name: string; baseUrl: string; model: string; key?: string },
@@ -77,16 +149,7 @@ export function compatibleProvider(
         throw new DomainError('Live AI is temporarily unavailable. Try again or browse products.', 503);
       const result = completionSchema.safeParse(await response.json());
       if (!result.success) throw new DomainError('The AI provider returned an unsupported response.', 503);
-      return {
-        calls: (result.data.choices[0].message.tool_calls ?? []).map((call) => ({
-          id: call.id,
-          name: call.function.name,
-          args: call.function.arguments,
-        })),
-        usage: result.data.usage
-          ? { input: result.data.usage.prompt_tokens, output: result.data.usage.completion_tokens }
-          : undefined,
-      };
+      return standardCompletion(result.data);
     },
   };
 }
@@ -170,6 +233,10 @@ export function simulatedProvider(
 export function configuredProvider(env: Bindings) {
   const mode = env.AI_PROVIDER;
   if (mode !== 'workers-ai' && mode !== 'openai-compatible') return null;
+  if (mode === 'workers-ai' && env.AI && env.AI_MODEL) {
+    const ai = env.AI;
+    return workersAiProvider(env.AI_MODEL, (model, input) => ai.run(model, input));
+  }
   if (!env.AI_BASE_URL || !env.AI_MODEL || (mode === 'workers-ai' && !env.AI_API_KEY)) return null;
   if (!URL.canParse(env.AI_BASE_URL)) return null;
   const base = new URL(env.AI_BASE_URL);

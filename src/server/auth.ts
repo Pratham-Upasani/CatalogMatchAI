@@ -16,6 +16,7 @@ export function integrations(c: AppContext) {
   const local = isLocal(c);
   return {
     google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+    supplierEmailVerification: !local,
     email:
       env.EMAIL_MODE === 'local-inbox' && local
         ? 'local-inbox'
@@ -44,10 +45,11 @@ export function auth(c: AppContext) {
       enabled: true,
       minPasswordLength: 12,
       maxPasswordLength: 128,
-      requireEmailVerification: !isLocal(c),
+      requireEmailVerification: config.supplierEmailVerification,
     },
     emailVerification: {
-      sendOnSignUp: !isLocal(c),
+      sendOnSignUp: config.supplierEmailVerification,
+      sendOnSignIn: config.supplierEmailVerification,
       sendVerificationEmail: ({ user, url }) =>
         sendEmail(
           c,

@@ -17,6 +17,7 @@ let env: Bindings;
 const mapping = { name: 0, sku: 1, price: 2, stock: 3 };
 const item = (sku: string, name: string) => ({ sku, name, price: 10, stock: 100 });
 interface FixtureBody {
+  token: string | null;
   reply: string;
   source: string;
   id: string;
@@ -134,6 +135,56 @@ afterEach(async () => {
   server = undefined;
 });
 afterAll(async () => await database?.close());
+
+it('requires hosted supplier verification and reissues the email when a correct password is used', async () => {
+  env.APP_ENV = 'production';
+  env.APP_URL = 'https://catalogmatch.test';
+  env.EMAIL_MODE = 'api';
+  env.EMAIL_API_URL = 'https://email.example.test/send';
+  env.EMAIL_API_KEY = 'fixture-key';
+  env.EMAIL_FROM = 'sender@example.test';
+  const messages: { text: string; to: string[] }[] = [];
+  vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
+    messages.push(JSON.parse(String(init.body)));
+    return Response.json({ accepted: true });
+  });
+  const request = client();
+  const send = (path: string, method: string, body?: unknown) => request(path, method, body, env.APP_URL);
+  const email = 'supplier@example.test';
+  const password = randomBytes(16).toString('hex');
+  const callbackURL = '/login?verified=1';
+  const business = {
+    ownerName: 'Supplier Test',
+    name: 'Test Supply',
+    phone: '9999999999',
+    category: 'Electronics',
+  };
+  expect((await send('/integrations', 'GET')).data).toMatchObject({ supplierEmailVerification: true });
+  const signup = await send('/auth/sign-up/email', 'POST', {
+    name: business.ownerName,
+    email,
+    password,
+    callbackURL,
+  });
+  expect(signup.status).toBe(200);
+  expect(signup.data.token).toBeNull();
+  expect(messages).toHaveLength(1);
+  expect((await send('/seller/store', 'POST', business)).status).toBe(401);
+  const wrong = await send('/auth/sign-in/email', 'POST', { email, password: 'wrong-password', callbackURL });
+  expect(wrong.status).toBe(401);
+  expect(messages).toHaveLength(1);
+  const pending = await send('/auth/sign-in/email', 'POST', { email, password, callbackURL });
+  expect(pending.status).toBe(403);
+  expect(pending.data.code).toBe('EMAIL_NOT_VERIFIED');
+  expect(messages).toHaveLength(2);
+  expect(messages[1].to).toEqual([email]);
+  const link = new URL(messages[1].text.split(' ').at(-1) ?? '');
+  const verified = await send(link.pathname.replace(/^\/api/, '') + link.search, 'GET');
+  expect(verified.status).toBe(302);
+  expect(verified.location).toBe(callbackURL);
+  expect((await send('/auth/sign-in/email', 'POST', { email, password })).status).toBe(200);
+  expect((await send('/seller/store', 'POST', business)).status).toBe(201);
+});
 
 it('shows the signed-in supplier only their own storefront and current catalogue count', async () => {
   const first = await seller('North Supply');

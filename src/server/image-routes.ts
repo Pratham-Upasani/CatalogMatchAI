@@ -50,7 +50,10 @@ export function imageRoutes() {
           const size = await tx
             .prepare('SELECT COALESCE(sum(size_bytes),0) AS total FROM product_images')
             .first<number>('total');
-          if ((size ?? 0) + bytes.length - (previous?.size_bytes ?? 0) > photoStorageLimit) {
+          if (
+            (size ?? 0) + bytes.length - (previous?.size_bytes ?? 0) >
+            (images.attachedByteLimit ?? photoStorageLimit)
+          ) {
             throw new DomainError('The catalogue photo storage allowance has been reached.', 409);
           }
           await tx

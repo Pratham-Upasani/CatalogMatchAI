@@ -29,6 +29,7 @@ export interface Bindings {
   EMAIL_API_URL?: string;
   EMAIL_FROM?: string;
   GMAIL_SEND?: (message: { to: string; subject: string; text: string }) => Promise<void>;
+  AI?: Ai;
   AI_PROVIDER?: string;
   AI_MODEL?: string;
   AI_API_KEY?: string;

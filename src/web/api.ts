@@ -5,6 +5,7 @@ export class ApiError extends Error {
     message: string,
     readonly status: number,
     readonly details?: unknown,
+    readonly code?: string,
   ) {
     super(message);
   }
@@ -19,8 +20,13 @@ export async function api<T>(path: string, method = 'GET', data?: unknown): Prom
   });
   const result: unknown = response.status === 204 ? undefined : await response.json();
   if (!response.ok) {
-    const failure = result as { error?: string; message?: string; details?: unknown };
-    throw new ApiError(failure.error || failure.message || 'Request failed.', response.status, failure.details);
+    const failure = result as { error?: string; message?: string; details?: unknown; code?: string };
+    throw new ApiError(
+      failure.error || failure.message || 'Request failed.',
+      response.status,
+      failure.details,
+      failure.code,
+    );
   }
   return result as T;
 }
@@ -33,6 +39,7 @@ export type Me = {
 };
 export interface Integrations {
   google: boolean;
+  supplierEmailVerification: boolean;
   email: 'local-inbox' | 'api' | 'disabled';
   ai: string;
 }

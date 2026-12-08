@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Product } from '../../src/shared/domain';
 import { type AgentCatalogue, executionLimits, runAgent } from '../../src/server/ai/agent';
-import { compatibleProvider, type ModelProvider } from '../../src/server/ai/provider';
+import { compatibleProvider, type ModelProvider, workersAiProvider } from '../../src/server/ai/provider';
 import { chooseBundle, makeLine } from '../../src/server/quotes';
 
 const visible: Product = {
@@ -31,6 +31,46 @@ const fixture = () => ({
   })),
 });
 const blank = { messages: [], knownIds: [] };
+
+it('converts Workers AI tool calls and reports inference token usage', async () => {
+  const run = vi.fn(async () => ({
+    tool_calls: [{ name: 'search_catalogue', arguments: { query: 'mouse' } }],
+    usage: { prompt_tokens: 100, completion_tokens: 15 },
+  }));
+  const model = workersAiProvider('@cf/meta/llama-3.3-70b-instruct-fp8-fast', run);
+  const messages = [{ role: 'user', content: 'Find a mouse' }] as const;
+  const result = await model.complete([...messages], [], AbortSignal.timeout(1000));
+  expect(run).toHaveBeenCalledWith('@cf/meta/llama-3.3-70b-instruct-fp8-fast', {
+    messages,
+    tools: [],
+    max_tokens: 384,
+    temperature: 0,
+  });
+  expect(result.calls).toEqual([{ id: expect.any(String), name: 'search_catalogue', args: '{"query":"mouse"}' }]);
+  expect(result.usage).toEqual({ input: 100, output: 15 });
+});
+
+it('reads the OpenAI-shaped response returned by gpt-oss through a Workers AI binding', async () => {
+  const model = workersAiProvider('@cf/openai/gpt-oss-20b', async () => ({
+    choices: [
+      {
+        message: {
+          tool_calls: [
+            {
+              id: 'test-call',
+              type: 'function',
+              function: { name: 'search_catalogue', arguments: '{"query":"mouse"}' },
+            },
+          ],
+        },
+      },
+    ],
+    usage: { prompt_tokens: 100, completion_tokens: 15 },
+  }));
+  const response = await model.complete([], [], AbortSignal.timeout(1000));
+  expect(response.calls).toEqual([{ id: 'test-call', name: 'search_catalogue', args: '{"query":"mouse"}' }]);
+  expect(response.usage).toEqual({ input: 100, output: 15 });
+});
 
 describe('tool-calling agent evaluations', () => {
   it('uses real tool outputs, scopes comparison to known IDs, and does not expose a submit tool', async () => {
