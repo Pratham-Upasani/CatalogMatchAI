@@ -22,6 +22,8 @@ test('hosted signup prompts for email verification before opening a storefront',
   await page.getByRole('button', { name: 'Create business account' }).click();
   await expect(page.getByRole('status')).toContainText('Check your inbox');
   expect(storeRequests).toEqual([]);
+  await page.getByRole('link', { name: 'Go to login' }).click();
+  await expect(page.getByLabel('Email address')).toHaveValue('supplier@example.test');
 });
 
 test('login explains how to verify an existing account and handles an expired link', async ({ page }) => {

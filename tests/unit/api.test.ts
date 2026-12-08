@@ -34,7 +34,7 @@ interface FixtureBody {
   user: { email: string };
 }
 
-function client() {
+function client(network?: string) {
   const cookies = new Map<string, string>();
   return async (path: string, method = 'GET', payload?: unknown, requestOrigin = origin) => {
     const photo = Buffer.isBuffer(payload) ? payload : undefined;
@@ -47,6 +47,7 @@ function client() {
             Origin: requestOrigin,
             'content-type': photo ? 'image/png' : 'application/json',
             cookie: [...cookies].map(([k, v]) => `${k}=${v}`).join('; '),
+            ...(network && { 'cf-connecting-ip': network }),
           },
         },
         resolve,
@@ -144,11 +145,12 @@ it('requires hosted supplier verification and reissues the email when a correct 
   env.EMAIL_API_KEY = 'fixture-key';
   env.EMAIL_FROM = 'sender@example.test';
   const messages: { text: string; to: string[] }[] = [];
+  let mailAvailable = true;
   vi.stubGlobal('fetch', async (_url: string, init: RequestInit) => {
     messages.push(JSON.parse(String(init.body)));
-    return Response.json({ accepted: true });
+    return mailAvailable ? Response.json({ accepted: true }) : Response.json({}, { status: 503 });
   });
-  const request = client();
+  const request = client('192.0.2.10');
   const send = (path: string, method: string, body?: unknown) => request(path, method, body, env.APP_URL);
   const email = 'supplier@example.test';
   const password = randomBytes(16).toString('hex');
@@ -170,15 +172,30 @@ it('requires hosted supplier verification and reissues the email when a correct 
   expect(signup.data.token).toBeNull();
   expect(messages).toHaveLength(1);
   expect((await send('/seller/store', 'POST', business)).status).toBe(401);
-  const wrong = await send('/auth/sign-in/email', 'POST', { email, password: 'wrong-password', callbackURL });
+  const duplicateSignup = await send('/auth/sign-up/email', 'POST', { name: business.ownerName, email, password });
+  expect(duplicateSignup.status).toBe(200);
+  expect(duplicateSignup.data.token).toBeNull();
+  expect(messages).toHaveLength(1);
+
+  mailAvailable = false;
+  const wrong = await client('192.0.2.11')(
+    '/auth/sign-in/email',
+    'POST',
+    { email, password: 'wrong-password', callbackURL },
+    env.APP_URL,
+  );
   expect(wrong.status).toBe(401);
   expect(messages).toHaveLength(1);
+  const failedResend = await send('/auth/sign-in/email', 'POST', { email, password, callbackURL });
+  expect(failedResend.status).toBe(503);
+  expect(messages).toHaveLength(2);
+  mailAvailable = true;
   const pending = await send('/auth/sign-in/email', 'POST', { email, password, callbackURL });
   expect(pending.status).toBe(403);
   expect(pending.data.code).toBe('EMAIL_NOT_VERIFIED');
-  expect(messages).toHaveLength(2);
-  expect(messages[1].to).toEqual([email]);
-  const link = new URL(messages[1].text.split(' ').at(-1) ?? '');
+  expect(messages).toHaveLength(3);
+  expect(messages[2].to).toEqual([email]);
+  const link = new URL(messages[2].text.split(' ').at(-1) ?? '');
   const verified = await send(link.pathname.replace(/^\/api/, '') + link.search, 'GET');
   expect(verified.status).toBe(302);
   expect(verified.location).toBe(callbackURL);

@@ -1,6 +1,6 @@
 import { ArrowRight, Mail } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { api, ApiError, type Integrations, type Me, uiError } from './api';
 import { accountDestination, Header, Notice, Page, useApi } from './ui';
 
@@ -10,11 +10,13 @@ export function Accounts({ mode }: { mode: 'signup' | 'login' | 'onboard' }) {
   const { data: integrations, error: integrationError } = useApi<Integrations>('/integrations');
   const account = useApi<Me>(mode === 'signup' ? null : '/me');
   const navigate = useNavigate();
+  const { state } = useLocation();
+  const loginEmail = mode === 'login' && typeof state?.email === 'string' ? state.email : '';
   const [params, setParams] = useSearchParams();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [awaitingVerification, setAwaitingVerification] = useState(false);
+  const [pendingEmail, setPendingEmail] = useState('');
   const signup = mode === 'signup';
   const onboard = mode === 'onboard';
   const verifyFirst = signup && integrations?.supplierEmailVerification;
@@ -37,7 +39,7 @@ export function Accounts({ mode }: { mode: 'signup' | 'login' | 'onboard' }) {
           callbackURL: verificationCallback,
         });
         if (result.token === null) {
-          setAwaitingVerification(true);
+          setPendingEmail(String(fields.email).trim());
           return;
         }
       }
@@ -117,16 +119,20 @@ export function Accounts({ mode }: { mode: 'signup' | 'login' | 'onboard' }) {
         }
       >
         <div className="panel auth-panel">
-          {integrations?.google && !onboard && !awaitingVerification && (
+          {integrations?.google && !onboard && !pendingEmail && (
             <button className="button outline full" type="button" onClick={google} disabled={busy}>
               Continue with Google
             </button>
           )}
-          {awaitingVerification ? (
+          {pendingEmail ? (
             <Notice>
-              Check your inbox or spam for a CatalogMatchAI verification link. Open it, then log in to finish
-              setting up your storefront. If the link expires or doesn’t arrive, try logging in to request a new
-              one.
+              <p>Check your inbox or spam for a CatalogMatchAI verification link.</p>
+              <p>
+                If you already signed up, log in with the password you originally chose to request a fresh link.
+              </p>
+              <Link to="/login" state={{ email: pendingEmail }}>
+                Go to login
+              </Link>
             </Notice>
           ) : signup && !integrations ? (
             <Notice error={Boolean(integrationError)}>{integrationError ?? 'Loading signup…'}</Notice>
@@ -166,7 +172,7 @@ export function Accounts({ mode }: { mode: 'signup' | 'login' | 'onboard' }) {
                 <div className="fields">
                   <label>
                     Email address
-                    <input name="email" type="email" autoComplete="email" required />
+                    <input name="email" type="email" autoComplete="email" defaultValue={loginEmail} required />
                   </label>
                   <label>
                     Password
@@ -194,7 +200,7 @@ export function Accounts({ mode }: { mode: 'signup' | 'login' | 'onboard' }) {
               </button>
             </form>
           )}
-          {signup ? (
+          {signup && !pendingEmail ? (
             <p>
               Already have a business account? <Link to="/login">Login</Link>
             </p>

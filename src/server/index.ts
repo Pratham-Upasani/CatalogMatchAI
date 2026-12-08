@@ -45,7 +45,11 @@ const apiError: ErrorRequestHandler = (error, req, res, next) => {
 };
 
 const authRoute = route(async (c) => {
-  const handler = auth(c);
+  // Better Auth suppresses delivery errors. They can be shown after it checks the password.
+  let deliveryError: DomainError | undefined;
+  const handler = auth(c, (error) => {
+    deliveryError = error;
+  });
   const body = Buffer.isBuffer(c.req.body) ? Uint8Array.from(c.req.body) : undefined;
   const response = await handler.handler(
     new Request(requestUrl(c.req, c.env.APP_ENV === 'local' ? undefined : c.env.APP_URL), {
@@ -54,6 +58,15 @@ const authRoute = route(async (c) => {
       body: c.req.method === 'POST' ? body : undefined,
     }),
   );
+  if (
+    deliveryError &&
+    c.req.method === 'POST' &&
+    c.req.path === '/auth/sign-in/email' &&
+    response.status === 403
+  ) {
+    await response.body?.cancel();
+    throw deliveryError;
+  }
   for (const [name, value] of response.headers) if (name !== 'set-cookie') c.res.set(name, value);
   for (const cookie of response.headers.getSetCookie()) c.res.append('Set-Cookie', cookie);
   c.res.status(response.status).end(Buffer.from(await response.arrayBuffer()));

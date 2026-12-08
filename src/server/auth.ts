@@ -26,7 +26,7 @@ export function integrations(c: AppContext) {
   } as const;
 }
 
-export function auth(c: AppContext) {
+export function auth(c: AppContext, onVerificationDeliveryError?: (error: DomainError) => void) {
   const env = c.env;
   if (!env.AUTH_SECRET || env.AUTH_SECRET.length < 32 || (!isLocal(c) && !env.APP_URL)) {
     throw new DomainError('Account service needs environment configuration.', 503);
@@ -50,13 +50,19 @@ export function auth(c: AppContext) {
     emailVerification: {
       sendOnSignUp: config.supplierEmailVerification,
       sendOnSignIn: config.supplierEmailVerification,
-      sendVerificationEmail: ({ user, url }) =>
-        sendEmail(
-          c,
-          user.email,
-          'Verify your CatalogMatchAI account',
-          `Open this link to verify your account: ${url}`,
-        ),
+      async sendVerificationEmail({ user, url }) {
+        try {
+          await sendEmail(
+            c,
+            user.email,
+            'Verify your CatalogMatchAI account',
+            `Open this link to verify your account: ${url}`,
+          );
+        } catch (error) {
+          if (error instanceof DomainError) onVerificationDeliveryError?.(error);
+          throw error;
+        }
+      },
     },
     socialProviders: config.google
       ? { google: { clientId: env.GOOGLE_CLIENT_ID ?? '', clientSecret: env.GOOGLE_CLIENT_SECRET ?? '' } }
