@@ -169,7 +169,7 @@ export function Accounts({ mode }: { mode: 'signup' | 'login' | 'onboard' }) {
                 </div>
               )}
               {!onboard && (
-                <div className="fields">
+                <div className="fields credentials-fields">
                   <label>
                     Email address
                     <input name="email" type="email" autoComplete="email" defaultValue={loginEmail} required />

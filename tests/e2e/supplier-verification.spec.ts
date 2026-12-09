@@ -1,5 +1,30 @@
 import { expect, test } from '@playwright/test';
 
+test('supplier signup aligns credential inputs and stacks them on narrow screens', async ({ page }) => {
+  await page.setViewportSize({ width: 786, height: 645 });
+  await page.route('**/api/integrations', (route) =>
+    route.fulfill({ json: { email: 'api', supplierEmailVerification: true } }),
+  );
+  await page.goto('/register');
+  const email = page.getByLabel('Email address');
+  const password = page.getByLabel('Password');
+  const emailBox = await email.boundingBox();
+  const passwordBox = await password.boundingBox();
+  expect(emailBox).not.toBeNull();
+  expect(passwordBox).not.toBeNull();
+  expect(emailBox?.y).toBe(passwordBox?.y);
+  expect(emailBox?.height).toBe(passwordBox?.height);
+  await expect(page.getByText('At least 12 characters.')).toBeVisible();
+
+  await page.setViewportSize({ width: 390, height: 645 });
+  const mobileEmail = await email.boundingBox();
+  const mobilePassword = await password.boundingBox();
+  expect(mobileEmail).not.toBeNull();
+  expect(mobilePassword).not.toBeNull();
+  expect(mobileEmail?.x).toBe(mobilePassword?.x);
+  expect(mobilePassword?.y).toBeGreaterThan((mobileEmail?.y ?? 0) + (mobileEmail?.height ?? 0));
+});
+
 test('hosted signup prompts for email verification before opening a storefront', async ({ page }) => {
   await page.route('**/api/integrations', (route) =>
     route.fulfill({ json: { email: 'api', supplierEmailVerification: true } }),
